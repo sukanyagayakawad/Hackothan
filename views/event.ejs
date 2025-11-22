@@ -1,0 +1,268 @@
+<%- include('layout', { title: ev.title, body: undefined }) %>
+<% layout = false %>
+<article>
+  <h2><%= ev.title %></h2>
+  <p><strong>Date:</strong> <%= ev.date && ev.date.$$date ? new Date(ev.date.$$date).toLocaleString() : new Date(ev.date).toLocaleString() %></p>
+  <p><%= ev.description %></p>
+  <% if (ev.qr) { %>
+    <div><img src="<%= ev.qr %>" alt="QR for event" style="max-width:200px"/></div>
+  <% } %>
+  <h3>Roles</h3>
+  <ul id="rolesList">
+    <% roles.forEach(r => { %>
+      <li data-role-key="<%= r.key %>">
+        <strong class="role-title"><%= r.title %></strong> — <span class="role-taken"><%= r.taken %></span> / <span class="role-slots"><%= r.slots %></span> taken
+      </li>
+    <% }) %>
+  </ul>
+
+  <h3>Sign up</h3>
+  <form id="signupForm">
+    <input name="name" id="signupName" placeholder="Your name" required />
+    <input name="email" id="signupEmail" placeholder="Your email" type="email" required />
+    <input name="phone" id="signupPhone" placeholder="Your phone (optional, for SMS reminders)" type="tel" />
+    <label>Role</label>
+    <select name="roleKey" id="signupRole">
+      <% roles.forEach(r => { %>
+        <option value="<%= r.key %>"><%= r.title %> (<%= r.slots - r.taken %> left)</option>
+      <% }) %>
+    </select>
+    <button type="submit">Sign Up</button>
+    <div id="signupMsg" role="status" style="margin-top:8px"></div>
+  </form>
+
+  <!-- Manage Your Signup Section -->
+  <h3>Manage Your Signup</h3>
+  <div id="manageSignup" style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+    <p><strong>Already signed up?</strong> Enter your email to manage your signup:</p>
+    <form id="lookupForm" style="margin-bottom: 20px;">
+      <input id="lookupEmail" name="email" placeholder="Enter your signup email" type="email" required style="width: 100%; max-width: 400px; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+      <button type="submit" style="padding: 10px 20px; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer;">Lookup Signup</button>
+    </form>
+    <div id="signupInfo" style="display: none;">
+      <div style="background: white; padding: 15px; border-radius: 6px; margin: 10px 0;">
+        <p><strong>Name:</strong> <span id="signupNameDisplay"></span></p>
+        <p><strong>Email:</strong> <span id="signupEmailDisplay"></span></p>
+        <p><strong>Role:</strong> <span id="signupRoleDisplay"></span></p>
+        <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="cancelBtn" style="padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer;">Cancel Signup</button>
+          <button id="swapBtn" style="padding: 8px 16px; background: #f59e0b; color: white; border: none; border-radius: 6px; cursor: pointer;">Propose Swap</button>
+        </div>
+      </div>
+    </div>
+    <div id="lookupMsg" role="status" style="margin-top:10px; color: #ef4444;"></div>
+  </div>
+
+  <!-- Swap Form (shown when swap button clicked) -->
+  <div id="swap-area" style="display: none; background: #fff7ed; padding: 20px; border-radius: 8px; margin: 20px 0;">
+    <h4>Propose a Swap</h4>
+    <p>If you want to swap with another volunteer, enter their email below. The organizer will review your request.</p>
+    <form id="swapForm">
+      <input id="fromEmail" name="fromEmail" placeholder="Your signup email" type="email" required style="width: 100%; max-width: 400px; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+      <input id="targetEmail" name="targetEmail" placeholder="Target volunteer's email" type="email" required style="width: 100%; max-width: 400px; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+      <textarea id="note" name="note" placeholder="Optional note to organizer" style="width: 100%; max-width: 400px; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px; min-height: 80px;"></textarea>
+      <div style="display: flex; gap: 10px;">
+        <button type="submit" style="padding: 10px 20px; background: #f59e0b; color: white; border: none; border-radius: 6px; cursor: pointer;">Submit Swap Request</button>
+        <button type="button" id="cancelSwapBtn" style="padding: 10px 20px; background: #6b7280; color: white; border: none; border-radius: 6px; cursor: pointer;">Cancel</button>
+      </div>
+    </form>
+    <div id="swapMsg" role="status" style="margin-top:10px;"></div>
+  </div>
+
+  <script>
+    // Prefill swap form with stored email (saved on signup)
+    (function(){
+      try {
+        const storedEmail = localStorage.getItem('ev_signup_email');
+        if (storedEmail) document.getElementById('fromEmail').value = storedEmail;
+      } catch(e){}
+    })();
+
+    // After successful signup store the email so swap form can prefill (progressive enhancement)
+    (function(){
+      const signupForm = document.getElementById('signupForm');
+      if (!signupForm) return;
+      signupForm.addEventListener('submit', async function(e){
+        e.preventDefault();
+        const name = document.getElementById('signupName').value;
+        const email = document.getElementById('signupEmail').value;
+        const phone = document.getElementById('signupPhone').value;
+        const roleKey = document.getElementById('signupRole').value;
+        const msg = document.getElementById('signupMsg');
+        msg.textContent = 'Submitting...';
+        try {
+          const res = await fetch('/event/<%= ev.id %>/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ name, email, phone, roleKey })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            msg.textContent = 'Signed up! Confirmation sent.';
+            try { localStorage.setItem('ev_signup_email', email); } catch(e){}
+            // update roles display
+            if (data && data.roles) updateRoles(data.roles);
+          } else {
+            const t = await res.text();
+            msg.textContent = 'Error: ' + (t || res.statusText);
+          }
+        } catch (err) { msg.textContent = 'Network error'; }
+      });
+    })();
+
+    // socket.io: listen for role updates
+    (function(){
+      try {
+        const script = document.createElement('script');
+        script.src = '/socket.io/socket.io.js';
+        script.onload = () => {
+          const socket = io();
+          socket.on('signupUpdate', data => {
+            if (!data || data.eventId !== '<%= ev.id %>') return;
+            updateRoles(data.roles);
+          });
+        };
+        document.body.appendChild(script);
+      } catch(e){}
+    })();
+
+    function updateRoles(rolesData) {
+      const ul = document.getElementById('rolesList');
+      if (!ul) return;
+      rolesData.forEach(r => {
+        const li = ul.querySelector(`li[data-role-key="${r.key}"]`);
+        if (li) {
+          const takenEl = li.querySelector('.role-taken');
+          const slotsEl = li.querySelector('.role-slots');
+          if (takenEl) takenEl.textContent = r.taken;
+          if (slotsEl) slotsEl.textContent = r.slots;
+        }
+      });
+      // update select options remaining
+      const sel = document.getElementById('signupRole');
+      if (sel) {
+        for (const opt of sel.options) {
+          const rd = rolesData.find(x => x.key === opt.value);
+          if (rd) opt.text = `${rd.title} (${rd.slots - rd.taken} left)`;
+        }
+      }
+    }
+    // Expose toast
+    function showLocalToast(msg){ try{ window.showToast(msg); }catch(e){} }
+
+    // Lookup signup by email
+    let currentSignup = null;
+    const lookupForm = document.getElementById('lookupForm');
+    lookupForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const email = document.getElementById('lookupEmail').value;
+      const msg = document.getElementById('lookupMsg');
+      msg.textContent = 'Looking up...';
+      try {
+        const res = await fetch('/event/<%= ev.id %>/lookup-signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.signup) {
+            currentSignup = data.signup;
+            document.getElementById('signupNameDisplay').textContent = data.signup.name;
+            document.getElementById('signupEmailDisplay').textContent = data.signup.email;
+            const role = data.roles.find(r => r.key === data.signup.roleKey);
+            document.getElementById('signupRoleDisplay').textContent = role ? role.title : data.signup.roleKey;
+            document.getElementById('signupInfo').style.display = 'block';
+            document.getElementById('fromEmail').value = email;
+            msg.textContent = '';
+          } else {
+            msg.textContent = 'No signup found for this email.';
+            document.getElementById('signupInfo').style.display = 'none';
+          }
+        } else {
+          const t = await res.text();
+          msg.textContent = 'Error: ' + (t || res.statusText);
+        }
+      } catch (err) {
+        msg.textContent = 'Network error';
+      }
+    });
+
+    // Cancel signup
+    const cancelBtn = document.getElementById('cancelBtn');
+    cancelBtn.addEventListener('click', async function(){
+      if (!currentSignup || !confirm('Are you sure you want to cancel your signup? This will free up your slot.')) return;
+      const msg = document.getElementById('lookupMsg');
+      msg.textContent = 'Cancelling...';
+      try {
+        const res = await fetch(`/event/<%= ev.id %>/cancel-signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ signupId: currentSignup.id })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          msg.textContent = 'Signup cancelled successfully. Your slot has been freed.';
+          msg.style.color = '#10b981';
+          document.getElementById('signupInfo').style.display = 'none';
+          if (data.roles) updateRoles(data.roles);
+          showLocalToast('Signup cancelled successfully');
+        } else {
+          const t = await res.text();
+          msg.textContent = 'Error: ' + (t || res.statusText);
+          msg.style.color = '#ef4444';
+        }
+      } catch (err) {
+        msg.textContent = 'Network error';
+        msg.style.color = '#ef4444';
+      }
+    });
+
+    // Show swap form
+    const swapBtn = document.getElementById('swapBtn');
+    swapBtn.addEventListener('click', function(){
+      document.getElementById('swap-area').style.display = 'block';
+    });
+
+    // Cancel swap form
+    const cancelSwapBtn = document.getElementById('cancelSwapBtn');
+    cancelSwapBtn.addEventListener('click', function(){
+      document.getElementById('swap-area').style.display = 'none';
+    });
+
+    // AJAX submit swap form
+    const swapForm = document.getElementById('swapForm');
+    swapForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const fromEmail = document.getElementById('fromEmail').value;
+      const targetEmail = document.getElementById('targetEmail').value;
+      const note = document.getElementById('note').value;
+      const msg = document.getElementById('swapMsg');
+      msg.textContent = 'Submitting swap request...';
+      msg.style.color = '#1f2937';
+      try {
+        const res = await fetch('/event/<%= ev.id %>/propose-swap-by-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ fromEmail, targetEmail, note })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          msg.textContent = 'Swap request submitted successfully! The organizer will review it.';
+          msg.style.color = '#10b981';
+          swapForm.reset();
+          document.getElementById('swap-area').style.display = 'none';
+          showLocalToast('Swap request submitted');
+        } else {
+          const t = await res.text();
+          msg.textContent = 'Error: ' + (t || res.statusText);
+          msg.style.color = '#ef4444';
+        }
+      } catch (err) {
+        msg.textContent = 'Network error';
+        msg.style.color = '#ef4444';
+      }
+    });
+  </script>
+
+</article>

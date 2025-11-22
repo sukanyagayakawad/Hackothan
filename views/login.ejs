@@ -1,0 +1,12 @@
+<%- include('layout', { title: 'Organizer Login', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Organizer Login</h2>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="post" action="/organizer/login">
+    <input name="username" placeholder="username" required />
+    <input name="password" placeholder="password" type="password" required />
+    <button type="submit">Login</button>
+  </form>
+  <p>Need an account? <a href="/organizer/register">Register</a> (if enabled)</p>
+</section>

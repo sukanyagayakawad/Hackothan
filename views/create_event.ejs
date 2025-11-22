@@ -1,0 +1,90 @@
+<%- include('layout', { title: 'Create Event', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Create Event</h2>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="post" action="/organizer/create" id="createEvent">
+    <label>Title</label>
+    <div style="display:flex;align-items:center;gap:8px">
+      <input name="title" required style="flex:1" />
+      <select id="aiProvider" name="aiProvider" style="border-radius:6px;padding:8px;border:1px solid #e2e8f0">
+        <option value="auto">AI: Auto</option>
+        <option value="openai">OpenAI</option>
+        <option value="huggingface">HuggingFace</option>
+        <option value="deepseaker">DeepSeaker</option>
+      </select>
+      <button type="button" id="genDesc" class="btn secondary" style="margin-left:8px">Generate Description</button>
+    </div>
+    <label>Date & Time</label>
+    <input name="date" type="datetime-local" required />
+    <label>Duration (hours)</label>
+    <input name="durationHours" type="number" min="0.5" step="0.5" value="3" required />
+    <label>Kiosk PIN (optional)</label>
+    <input name="kioskPin" placeholder="Set a short PIN to protect kiosk check-in (optional)" />
+    <label>Description</label>
+    <textarea name="description"></textarea>
+
+    <h3>Roles / Slots</h3>
+    <div id="roles">
+      <div class="role-row">
+        <input name="roleTitle" placeholder="Role title (e.g., Registration)" required />
+        <input name="roleSlots" type="number" min="1" value="1" required />
+        <button type="button" class="remove-role" onclick="removeRole(this)">Remove</button>
+      </div>
+    </div>
+    <p><button type="button" id="addRole">Add Role</button></p>
+    <p><button type="submit">Create Event</button></p>
+  </form>
+
+  <script>
+    // AI buttons: generate description and suggest roles
+    async function postJSON(url, data){
+      const res = await fetch(url, { method:'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(data) });
+      return res.json();
+    }
+    document.getElementById('genDesc').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const title = document.querySelector('input[name="title"]').value;
+      const ctx = document.querySelector('textarea[name="description"]').value;
+      const provider = document.getElementById('aiProvider').value;
+      if (!title) return alert('Enter a title first');
+      btn.disabled = true; const prev = btn.textContent; btn.textContent = 'Generating...';
+      try {
+        const resp = await postJSON('/ai/generate-description', { title, context: ctx, provider });
+        if (resp && resp.text) document.querySelector('textarea[name="description"]').value = resp.text;
+      } catch (err) { alert('AI request failed'); }
+      btn.disabled = false; btn.textContent = prev;
+    });
+    function removeRole(btn) { btn.parentNode.remove(); }
+    document.getElementById('addRole').addEventListener('click', () => {
+      const div = document.createElement('div');
+      div.className = 'role-row';
+      div.innerHTML = '<input name="roleTitle" placeholder="Role title (e.g., Logistics)" required /> <input name="roleSlots" type="number" min="1" value="1" required /> <button type="button" class="remove-role" onclick="removeRole(this)">Remove</button>';
+      document.getElementById('roles').appendChild(div);
+    });
+    // Suggest roles button (adds suggestions to UI)
+    const suggestBtn = document.createElement('button');
+    suggestBtn.type = 'button'; suggestBtn.className = 'btn secondary'; suggestBtn.textContent = 'Suggest Roles';
+    suggestBtn.style.marginLeft = '8px';
+    document.querySelector('input[name="title"]').insertAdjacentElement('afterend', suggestBtn);
+    suggestBtn.addEventListener('click', async () => {
+      const title = document.querySelector('input[name="title"]').value;
+      const desc = document.querySelector('textarea[name="description"]').value;
+      const provider = document.getElementById('aiProvider') ? document.getElementById('aiProvider').value : 'auto';
+      if (!title) return alert('Enter a title first');
+      suggestBtn.disabled = true; const prev = suggestBtn.textContent; suggestBtn.textContent = 'Suggesting...';
+      const resp = await postJSON('/ai/suggest-roles', { title, description: desc, provider });
+      if (resp && resp.roles && resp.roles.length) {
+        const container = document.getElementById('roles');
+        resp.roles.forEach(r => {
+          const d = document.createElement('div'); d.className='role-row';
+          d.innerHTML = `<input name="roleTitle" value="${(r.title||'Role').replace(/\"/g,'') }" required /> <input name="roleSlots" type="number" min="1" value="${r.slots||1}" required /> <button type="button" class="remove-role" onclick="removeRole(this)">Remove</button>`;
+          container.appendChild(d);
+        });
+      } else {
+        alert('No suggestions available');
+      }
+      suggestBtn.disabled = false; suggestBtn.textContent = prev;
+    });
+  </script>
+</section>

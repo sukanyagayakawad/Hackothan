@@ -1,0 +1,15 @@
+<%- include('layout', { title: 'Register Organizer', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Register Organizer</h2>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <% if (typeof registrationEnabled === 'undefined' || registrationEnabled) { %>
+    <form method="post" action="/organizer/register">
+      <input name="username" placeholder="username" required />
+      <input name="password" placeholder="password" type="password" required />
+      <button type="submit">Register</button>
+    </form>
+  <% } else { %>
+    <p>Registration is disabled. Please contact the administrator or log in.</p>
+  <% } %>
+</section>

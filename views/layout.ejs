@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title><%= title || 'Events' %></title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <h1 style="margin:0"><a href="/">Event Volunteer App</a></h1>
+          <nav style="font-weight:600"><a href="/">Home</a> &nbsp;|&nbsp; <a href="/organizer/login">Organizer</a></nav>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="color:rgba(255,255,255,0.9);font-weight:600">Theme</label>
+          <select id="themeSelect" aria-label="Theme selector">
+            <option value="mint">Mint</option>
+            <option value="indigo">Indigo</option>
+            <option value="coral">Coral</option>
+            <option value="sunset">Sunset</option>
+          </select>
+          <label style="color:rgba(255,255,255,0.9);font-weight:600">Shadows</label>
+          <select id="shadowSelect" aria-label="Shadow selector">
+            <option value="soft">Soft</option>
+            <option value="medium">Medium</option>
+            <option value="strong">Strong</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+      </div>
+      <div class="realtime-status">
+        <span id="socketStatus" class="disconnected">Disconnected</span>
+      </div>
+    </header>
+    <main>
+      <div style="max-width:960px;margin:18px auto;padding:12px 0;text-align:left">
+        <h2 style="margin:0 0 8px 0;color:var(--text)"><%= title || 'Events' %></h2>
+      </div>
+      <%= body %>
+    </main>
+    <div id="toast" class="toast" aria-live="polite" aria-atomic="true"></div>
+    <script>
+      (function(){
+        // socket indicator
+        try {
+          const s = document.createElement('script');
+          s.src = '/socket.io/socket.io.js';
+          s.onload = () => {
+            const socket = io();
+            const st = document.getElementById('socketStatus');
+            socket.on('connect', () => { if (st) { st.textContent = 'Connected'; st.className = 'connected'; showToast('Realtime connected'); } });
+            socket.on('disconnect', () => { if (st) { st.textContent = 'Disconnected'; st.className = 'disconnected'; showToast('Realtime disconnected'); } });
+          };
+          document.body.appendChild(s);
+        } catch(e){}
+
+        window.showToast = function(msg, timeout=3000){
+          const t = document.getElementById('toast');
+          if (!t) return;
+          t.textContent = msg;
+          t.classList.add('show');
+          setTimeout(()=> t.classList.remove('show'), timeout);
+        }
+        // Theme & shadow selector handling (persistent via localStorage)
+        try {
+          const themeSel = document.getElementById('themeSelect');
+          const shadowSel = document.getElementById('shadowSelect');
+          const apply = () => {
+            const theme = localStorage.getItem('theme') || 'mint';
+            const shadow = localStorage.getItem('shadow') || 'soft';
+            document.body.setAttribute('data-theme', theme);
+            document.body.setAttribute('data-shadow', shadow);
+            if (themeSel) themeSel.value = theme;
+            if (shadowSel) shadowSel.value = shadow;
+          };
+          if (themeSel) themeSel.addEventListener('change', (e) => { localStorage.setItem('theme', e.target.value); apply(); });
+          if (shadowSel) shadowSel.addEventListener('change', (e) => { localStorage.setItem('shadow', e.target.value); apply(); });
+          apply();
+        } catch(e){}
+      })();
+    </script>
+  </body>
+</html>

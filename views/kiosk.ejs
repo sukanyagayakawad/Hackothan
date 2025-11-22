@@ -1,0 +1,81 @@
+<%- include('layout', { title: 'Kiosk Check-in', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Kiosk Check-in: <%= ev ? ev.title : 'Event' %></h2>
+  <p>If you have a QR, allow camera access and scan it. You can also enter your check-in token or email manually.</p>
+
+  <div id="pinArea" style="margin-bottom:12px;">
+    <!-- PIN area will be shown if kiosk is protected -->
+  </div>
+  <div id="scanner" style="max-width:480px;margin-bottom:12px;display:none"></div>
+
+  <div>
+    <label>Or paste token / signup id / email:</label>
+    <input id="manualToken" placeholder="token or signup id or email" style="width:100%;max-width:420px;padding:8px;margin:6px 0" />
+    <button id="manualBtn">Check in</button>
+    <div id="status" style="margin-top:8px"></div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.9/minified/html5-qrcode.min.js"></script>
+  <script>
+    const evId = '<%= ev ? ev.id : '' %>';
+    const kioskProtected = <%= typeof kioskProtected !== 'undefined' && kioskProtected ? 'true' : 'false' %>;
+    const status = document.getElementById('status');
+    function setStatus(t){ status.textContent = t; }
+    // camera scanner (started after PIN check if protected)
+    let html5QrCode = null;
+    async function startScanner(){
+      try {
+        document.getElementById('scanner').style.display = '';
+        html5QrCode = new Html5Qrcode("scanner");
+        const cameras = await Html5Qrcode.getCameras();
+        if (cameras && cameras.length) {
+          const cameraId = cameras[0].id;
+          await html5QrCode.start(cameraId, { fps: 10, qrbox: 250 }, qrCodeMessage => {
+            let token = qrCodeMessage;
+            try { const u = new URL(qrCodeMessage); token = u.searchParams.get('token') || u.pathname || qrCodeMessage; } catch(e) {}
+            checkin({ token });
+          });
+        } else {
+          setStatus('No camera found');
+        }
+      } catch (err) { setStatus('Scanner start failed: ' + err); }
+    }
+
+    // PIN flow: if kioskProtected, show pin input and verify before starting scanner
+    if (kioskProtected) {
+      const pinDiv = document.getElementById('pinArea');
+      pinDiv.innerHTML = '<label>Kiosk PIN:</label> <input id="kioskPinInput" placeholder="Enter PIN" style="padding:8px;margin-right:8px" /> <button id="pinBtn">Unlock</button> <div id="pinMsg" style="margin-top:8px"></div>';
+      document.getElementById('pinBtn').addEventListener('click', async () => {
+        const pin = document.getElementById('kioskPinInput').value.trim();
+        if (!pin) return document.getElementById('pinMsg').textContent = 'Enter PIN';
+        document.getElementById('pinBtn').disabled = true;
+        try {
+          const r = await fetch('/kiosk/verify/' + evId, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });
+          if (r.ok) { document.getElementById('pinArea').style.display = 'none'; startScanner(); }
+          else { document.getElementById('pinMsg').textContent = 'Invalid PIN'; }
+        } catch (e) { document.getElementById('pinMsg').textContent = 'Verify error'; }
+        document.getElementById('pinBtn').disabled = false;
+      });
+    } else {
+      // not protected: start scanner immediately
+      startScanner().catch(()=>{});
+    }
+
+    document.getElementById('manualBtn').addEventListener('click', () => {
+      const v = document.getElementById('manualToken').value.trim();
+      if (!v) return setStatus('Enter token/email');
+      checkin({ token: v });
+    });
+
+    async function checkin(payload){
+      setStatus('Checking in...');
+      try {
+        const res = await fetch('/kiosk/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const txt = await res.text();
+        if (res.ok) setStatus('Success: ' + txt);
+        else setStatus('Error: ' + txt);
+      } catch (e) { setStatus('Network error'); }
+    }
+  </script>
+</section>

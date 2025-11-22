@@ -1,0 +1,13 @@
+<%- include('layout', { title: 'Certificate Verification', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Certificate Verification</h2>
+  <% if (!valid) { %>
+    <p class="error">This certificate is invalid or has been tampered with.</p>
+  <% } else { %>
+    <p><strong>Name:</strong> <%= signup && signup.name ? signup.name : payload.name %></p>
+    <p><strong>Event:</strong> <%= event && event.title ? event.title : payload.eventId %></p>
+    <p><strong>Issued At:</strong> <%= new Date(payload.issuedAt).toLocaleString() %></p>
+    <p>This certificate token is <strong>valid</strong>.</p>
+  <% } %>
+</section>

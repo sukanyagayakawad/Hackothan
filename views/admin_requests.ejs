@@ -1,0 +1,28 @@
+<%- include('layout', { title: 'Volunteer Requests', body: undefined }) %>
+<% layout = false %>
+<section>
+  <h2>Volunteer Requests</h2>
+  <p><a href="/organizer/dashboard">Back to dashboard</a></p>
+  <% if (!pending || pending.length === 0) { %>
+    <p>No pending requests.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Skills</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% pending.forEach(v => { %>
+          <tr>
+            <td><%= v.name %></td>
+            <td><%= v.email %></td>
+            <td><%= v.phone || '-' %></td>
+            <td><%= v.skills %></td>
+            <td><%= new Date(v.createdAt).toLocaleString() %></td>
+            <td class="admin-actions">
+              <form method="post" action="/organizer/requests/<%= v.id %>/accept"><button type="submit" class="btn btn-accept">Accept</button></form>
+              <form method="post" action="/organizer/requests/<%= v.id %>/reject"><button type="submit" class="btn btn-reject">Reject</button></form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>

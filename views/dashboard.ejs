@@ -1,0 +1,211 @@
+<%- include('layout', { title: 'Event Management System | Admin Panel', body: undefined }) %>
+<% layout = false %>
+
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <div class="header-actions">
+      <a href="/organizer/analytics" class="btn-analytics">Analytics</a>
+      <a href="/organizer/create" class="btn-create">Create Event</a>
+      <a href="/organizer/logout" class="btn-logout">Logout</a>
+    </div>
+  </div>
+
+  <!-- Statistics Widgets -->
+  <div class="stats-grid">
+    <!-- Total Events -->
+    <div class="stat-widget stat-blue">
+      <div class="stat-icon">📅</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.totalEvents %></div>
+        <div class="stat-label">Total Events</div>
+        <a href="#events" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Total Students -->
+    <div class="stat-widget stat-green">
+      <div class="stat-icon">👥</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.totalStudents %></div>
+        <div class="stat-label">Total Students</div>
+        <a href="#students" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Total Bookings -->
+    <div class="stat-widget stat-orange">
+      <div class="stat-icon">📋</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.totalBookings %></div>
+        <div class="stat-label">Total Bookings</div>
+        <a href="#bookings" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- New Bookings -->
+    <div class="stat-widget stat-blue">
+      <div class="stat-icon">🆕</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.newBookings %></div>
+        <div class="stat-label">New Bookings</div>
+        <a href="#new-bookings" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Confirmed Bookings -->
+    <div class="stat-widget stat-green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.confirmedBookings %></div>
+        <div class="stat-label">Confirmed Bookings</div>
+        <a href="#confirmed" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Cancelled Bookings -->
+    <div class="stat-widget stat-red">
+      <div class="stat-icon">❌</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.cancelledBookings %></div>
+        <div class="stat-label">Cancelled Bookings</div>
+        <a href="#cancelled" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Total Volunteers -->
+    <div class="stat-widget stat-purple">
+      <div class="stat-icon">🤝</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.totalVolunteers %></div>
+        <div class="stat-label">Total Volunteers</div>
+        <a href="/organizer/requests" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Active Volunteers -->
+    <div class="stat-widget stat-teal">
+      <div class="stat-icon">✓</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.activeVolunteers %></div>
+        <div class="stat-label">Active Volunteers</div>
+        <a href="/organizer/requests" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+
+    <!-- Pending Volunteers -->
+    <div class="stat-widget stat-yellow">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-content">
+        <div class="stat-number"><%= stats.pendingVolunteers %></div>
+        <div class="stat-label">Pending Volunteers</div>
+        <a href="/organizer/requests" class="stat-link">View Details</a>
+      </div>
+      <div class="stat-dot"></div>
+    </div>
+  </div>
+
+  <!-- Events List Section -->
+  <section id="events" class="events-section">
+    <h2>Events Management</h2>
+    <p><a href="/organizer/create">Create new event</a></p>
+
+    <% if (data.length === 0) { %>
+      <p>No events yet. <a href="/organizer/create">Create your first event</a></p>
+    <% } else { %>
+      <% data.forEach(item => { %>
+        <article class="event-admin">
+          <h3><a href="/event/<%= item.ev.id %>"><%= item.ev.title %></a></h3>
+          <p>
+            <strong>Date:</strong> <%= item.ev.date && item.ev.date.$$date ? new Date(item.ev.date.$$date).toLocaleString() : new Date(item.ev.date).toLocaleString() %> — 
+            <strong>Coverage:</strong> <%= item.coverage %>% — 
+            <strong>QR Code:</strong> <span style="background: #e0e7ff; padding: 4px 8px; border-radius: 4px; font-weight: bold;"><%= item.ev.qrCode || (item.ev.qrNumber ? `QR${item.ev.qrNumber}` : 'N/A') %></span>
+          </p>
+          <% if (item.ev.qrPath) { %>
+            <p><strong>QR Code:</strong> <img src="<%= item.ev.qrPath %>" alt="QR Code" style="max-width: 150px; height: auto;" /></p>
+          <% } %>
+          <p><%= item.ev.description %></p>
+          <p>
+            <a href="/organizer/export/<%= item.ev.id %>">Export CSV</a>
+            |
+            <form method="post" action="/organizer/calendar/push/<%= item.ev.id %>" style="display:inline">
+              <button type="submit">Push to Google Calendar</button>
+            </form>
+            |
+            <form method="post" action="/organizer/certs/generate/<%= item.ev.id %>" style="display:inline">
+              <button type="submit">Generate Certificates (PDF)</button>
+            </form>
+            |
+            <a href="/organizer/certs/sample/<%= item.ev.id %>" target="_blank">Generate Sample Certificate</a>
+            |
+            <a href="/organizer/certs/zip/<%= item.ev.id %>">Download Certificates (ZIP)</a>
+            |
+            <a href="/kiosk/<%= item.ev.id %>" target="_blank">Open Kiosk</a>
+          </p>
+
+          <h4>Signups (<%= item.signups.length %>)</h4>
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Signed Up</th><th>Actions</th></tr></thead>
+            <tbody>
+            <% item.signups.forEach(s => { %>
+              <% const role = item.ev.roles.find(r => r.key === s.roleKey) || { title: s.roleKey } %>
+              <tr>
+                <td><%= s.name %></td>
+                <td><%= s.email %></td>
+                <td><%= role.title %></td>
+                <td><%= s.createdAt && s.createdAt.$$date ? new Date(s.createdAt.$$date).toLocaleString() : new Date(s.createdAt).toLocaleString() %></td>
+                <td>
+                  <a href="/certificate/<%= s.id %>" target="_blank">Certificate</a>
+                  <form method="post" action="/organizer/attendance/<%= s.id %>" style="display:inline">
+                    <input type="hidden" name="attended" value="true" />
+                    <button type="submit">Mark Attended</button>
+                  </form>
+                  <form method="post" action="/organizer/attendance/<%= s.id %>" style="display:inline">
+                    <input type="hidden" name="attended" value="" />
+                    <button type="submit">Mark No-show</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+            </tbody>
+          </table>
+        </article>
+      <% }) %>
+    <% } %>
+  </section>
+
+  <!-- Swap Requests Section -->
+  <section class="swap-section">
+    <h3>Swap Requests</h3>
+    <% if (!swapRequests || swapRequests.length === 0) { %>
+      <p>No swap requests.</p>
+    <% } else { %>
+      <table>
+        <thead><tr><th>Event</th><th>From</th><th>Target</th><th>Note</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        <% swapRequests.forEach(sr => { %>
+          <tr>
+            <td><%= (sr.eventId) %></td>
+            <td><%= sr.fromSignupId %></td>
+            <td><%= sr.targetEmail %></td>
+            <td><%= sr.note %></td>
+            <td><%= sr.status %></td>
+            <td>
+              <form method="post" action="/organizer/swap/<%= sr.id %>/accept" style="display:inline"><button type="submit">Accept</button></form>
+              <form method="post" action="/organizer/swap/<%= sr.id %>/reject" style="display:inline"><button type="submit">Reject</button></form>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+</div>

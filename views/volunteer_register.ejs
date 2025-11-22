@@ -1,0 +1,14 @@
+<%- include('layout', { title: 'Volunteer Registration', body: undefined }) %>
+<% layout = false %>
+<section class="card">
+  <h2>Volunteer Registration</h2>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <% if (success) { %><p class="success"><%= success %></p><% } %>
+  <form method="post" action="/volunteer/register">
+    <input name="name" placeholder="Full name" required />
+    <input name="email" placeholder="Email" type="email" required />
+    <input name="phone" placeholder="Phone (optional)" type="tel" />
+    <input name="skills" placeholder="Skills / notes (e.g., registration, logistics)" />
+    <button type="submit" class="btn">Request to Volunteer</button>
+  </form>
+</section>

@@ -1,0 +1,243 @@
+<%- include('layout', { title: 'Analytics Dashboard', body: undefined }) %>
+<% layout = false %>
+
+<div class="analytics-container">
+  <div class="analytics-header">
+    <h1>Analytics Dashboard</h1>
+    <p><a href="/organizer/dashboard">← Back to Dashboard</a></p>
+  </div>
+
+  <!-- Summary Statistics -->
+  <% if (typeof summary !== 'undefined') { %>
+  <div class="analytics-summary">
+    <h2>Overall Statistics</h2>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-number"><%= summary.totalStudents %></div>
+        <div class="summary-label">Total Students</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-number"><%= summary.totalEvents %></div>
+        <div class="summary-label">Total Events</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-number"><%= summary.totalSignups %></div>
+        <div class="summary-label">Total Signups</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-number"><%= summary.overallCoverage %>%</div>
+        <div class="summary-label">Overall Coverage</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-number"><%= summary.totalHoursVolunteered %></div>
+        <div class="summary-label">Total Hours Volunteered</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Per-Event Statistics -->
+  <% if (typeof eventsStats !== 'undefined' && eventsStats.length) { %>
+    <section class="analytics-section">
+      <h2>Per-Event Summary</h2>
+      <div class="table-container">
+        <table class="analytics-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Date</th>
+              <th>QR Code</th>
+              <th>Total Slots</th>
+              <th>Filled</th>
+              <th>Attended</th>
+              <th>No-shows</th>
+              <th>Coverage %</th>
+              <th>Attendance %</th>
+              <th>Total Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+          <% eventsStats.forEach(e => { %>
+            <tr>
+              <td><a href="/event/<%= e.id %>"><%= e.title %></a></td>
+              <td><%= e.date && e.date.$$date ? new Date(e.date.$$date).toLocaleString() : new Date(e.date).toLocaleString() %></td>
+              <td><strong><%= e.qrCode || 'N/A' %></strong></td>
+              <td><%= e.totalSlots %></td>
+              <td><%= e.filled %></td>
+              <td><%= e.attended %></td>
+              <td><%= e.noShows %></td>
+              <td>
+                <span class="coverage-badge" style="background: <%= e.coverage >= 80 ? '#10b981' : e.coverage >= 50 ? '#f59e0b' : '#ef4444' %>; color: white; padding: 4px 8px; border-radius: 4px;">
+                  <%= e.coverage %>%
+                </span>
+              </td>
+              <td>
+                <span class="attendance-badge" style="background: <%= e.attendanceRate >= 80 ? '#10b981' : e.attendanceRate >= 50 ? '#f59e0b' : '#ef4444' %>; color: white; padding: 4px 8px; border-radius: 4px;">
+                  <%= e.attendanceRate %>%
+                </span>
+              </td>
+              <td><%= e.totalHours || 0 %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% } %>
+
+  <!-- Per-Student Statistics -->
+  <section class="analytics-section">
+    <h2>Per-Student Statistics</h2>
+    <div class="table-container">
+      <table class="analytics-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Signed Up</th>
+            <th>Attended</th>
+            <th>No-shows</th>
+            <th>Total Hours</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (rows && rows.length > 0) { %>
+            <% rows.forEach(r => { %>
+              <tr>
+                <td><strong><%= r.name %></strong></td>
+                <td><%= r.email %></td>
+                <td><%= r.signedUp %></td>
+                <td><span style="color: #10b981; font-weight: bold;"><%= r.attended %></span></td>
+                <td><span style="color: #ef4444; font-weight: bold;"><%= r.noShows %></span></td>
+                <td><strong><%= r.hours %></strong></td>
+                <td>
+                  <a href="/organizer/analytics/student/<%= encodeURIComponent(r.email) %>" class="btn-link">View Details</a>
+                </td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="7" style="text-align: center; padding: 20px;">No student data available yet.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<style>
+.analytics-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.analytics-header {
+  margin-bottom: 30px;
+}
+
+.analytics-header h1 {
+  margin: 0 0 10px 0;
+  color: var(--text);
+}
+
+.analytics-summary {
+  margin-bottom: 40px;
+  padding: 25px;
+  background: var(--panel-bg);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+}
+
+.analytics-summary h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.summary-card {
+  padding: 20px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+  border-radius: 10px;
+  color: white;
+  text-align: center;
+}
+
+.summary-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.summary-label {
+  font-size: 0.95rem;
+  opacity: 0.95;
+}
+
+.analytics-section {
+  margin-bottom: 40px;
+  padding: 25px;
+  background: var(--panel-bg);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+}
+
+.analytics-section h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.analytics-table th {
+  background: #f3f4f6;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.analytics-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.analytics-table tr:hover {
+  background: #f9fafb;
+}
+
+.btn-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 800px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .table-container {
+    overflow-x: scroll;
+  }
+}
+</style>

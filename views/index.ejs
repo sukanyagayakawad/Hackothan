@@ -1,0 +1,97 @@
+<%- include('layout', { title: 'Upcoming Events', body: undefined }) %>
+<% layout = false %>
+
+<!-- Volunteer Registration Panel -->
+<section class="volunteer-panel" style="margin-bottom: 30px;">
+  <h2>Become a Volunteer</h2>
+  <p>Join our volunteer community and make a difference! Register below to get started.</p>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+    <div class="volunteer-info" style="padding: 20px; background: #f0f9ff; border-radius: 8px;">
+      <h3>Why Volunteer?</h3>
+      <ul style="list-style: none; padding: 0;">
+        <li style="margin: 10px 0;">✓ Gain valuable experience</li>
+        <li style="margin: 10px 0;">✓ Make a positive impact</li>
+        <li style="margin: 10px 0;">✓ Build your network</li>
+        <li style="margin: 10px 0;">✓ Earn certificates</li>
+      </ul>
+    </div>
+    <div class="volunteer-form" style="padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+      <h3>Quick Registration</h3>
+      <form method="post" action="/volunteer/register" id="volunteerForm">
+        <input name="name" placeholder="Full Name" required style="width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+        <input name="email" placeholder="Email Address" type="email" required style="width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+        <input name="phone" placeholder="Phone (Optional)" type="tel" style="width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+        <input name="skills" placeholder="Skills / Interests" style="width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 6px;" />
+        <button type="submit" class="btn" style="width: 100%; margin-top: 10px;">Register as Volunteer</button>
+      </form>
+      <div id="volunteerMsg" style="margin-top: 10px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Events Section -->
+<section>
+  <h2>Upcoming Events</h2>
+  <% if (events.length === 0) { %>
+    <p>No upcoming events. Organizer can <a href="/organizer/login">login</a> to create one.</p>
+  <% } %>
+  <ul class="events">
+  <% events.forEach(ev => { %>
+    <li data-event-id="<%= ev.id %>">
+      <h3><a href="/event/<%= ev.id %>"><%= ev.title %></a></h3>
+      <p class="ev-date"><%= new Date(ev.date).toLocaleString() %></p>
+      <p class="ev-desc"><%= ev.description %></p>
+    </li>
+  <% }) %>
+  </ul>
+
+  <script>
+    // Volunteer form AJAX submission
+    (function(){
+      const form = document.getElementById('volunteerForm');
+      const msgDiv = document.getElementById('volunteerMsg');
+      if (form) {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const formData = new FormData(form);
+          msgDiv.innerHTML = '<p style="color: #059669;">Submitting...</p>';
+          try {
+            const res = await fetch('/volunteer/register', {
+              method: 'POST',
+              body: formData
+            });
+            const text = await res.text();
+            if (res.ok) {
+              msgDiv.innerHTML = '<p class="success">Registration submitted successfully! Organizer will review your request.</p>';
+              form.reset();
+            } else {
+              msgDiv.innerHTML = '<p class="error">Registration failed. Please try again.</p>';
+            }
+          } catch (err) {
+            msgDiv.innerHTML = '<p class="error">Error submitting form. Please try again.</p>';
+          }
+        });
+      }
+    })();
+
+    // realtime new events
+    (function(){
+      try {
+        const script = document.createElement('script');
+        script.src = '/socket.io/socket.io.js';
+        script.onload = () => {
+          const socket = io();
+          socket.on('eventCreated', ev => {
+            const ul = document.querySelector('ul.events');
+            if (!ul) return;
+            const li = document.createElement('li');
+            li.setAttribute('data-event-id', ev.id);
+            li.innerHTML = `<h3><a href="/event/${ev.id}">${ev.title}</a></h3><p class="ev-date">${new Date(ev.date).toLocaleString()}</p><p class="ev-desc">${ev.description}</p>`;
+            ul.insertBefore(li, ul.firstChild);
+          });
+        };
+        document.body.appendChild(script);
+      } catch(e){}
+    })();
+  </script>
+</section>

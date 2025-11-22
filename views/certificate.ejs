@@ -1,0 +1,16 @@
+<%- include('layout', { title: 'Certificate', body: undefined }) %>
+<% layout = false %>
+<section class="certificate">
+  <div class="cert-box">
+    <h2>Certificate of Participation</h2>
+    <p>This certifies that</p>
+    <h3><%= s.name %></h3>
+    <p>participated in</p>
+    <h3><%= ev.title %></h3>
+    <p>on <%= new Date(ev.date).toLocaleDateString() %></p>
+    <p>Role: <%= (ev.roles.find(r=>r.key===s.roleKey) || {}).title %></p>
+    <% if (typeof verifyUrl !== 'undefined' && verifyUrl) { %>
+      <p>Verify at: <a href="<%= verifyUrl %>"><%= verifyUrl %></a></p>
+    <% } %>
+  </div>
+</section>
